@@ -5,7 +5,7 @@ from tkinter import messagebox, ttk
 
 
 # =============================================================================
-# PENGATURAN TAMPILAN DAN DATA PAKET
+# PENGATURAN TAMPILAN DAN DATA
 # =============================================================================
 
 # --- Warna tema (tipe data: string) ---
@@ -35,7 +35,10 @@ PAKET_LAYANAN = [
      "deskripsi": "Pembersihan kabin menyeluruh: jok, plafon, dan dashboard."},
     {"kode": "EX", "nama": "Exterior",  "harga": 450000, "estimasi": "3-4 hari",
      "deskripsi": "Perawatan body: cuci, poles body, kaca, dan trim."},
+    {"kode": "CT", "nama": "Coating",   "harga": 1200000, "estimasi": "5 hari",
+     "deskripsi": "Pelapisan coating keramik agar cat lebih awet dan mengkilap."},
 ]
+
 
 # --- Tambahan harga berdasarkan ukuran mobil (dictionary) ---
 UKURAN_MOBIL = {"Kecil": 0, "Besar": 150000, "Premium": 250000}
