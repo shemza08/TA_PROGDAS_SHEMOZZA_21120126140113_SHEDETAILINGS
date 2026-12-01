@@ -1,11 +1,11 @@
 import sqlite3
 import tkinter as tk
 from datetime import datetime
-from tkinter import messagebox, ttk
+from tkinter import filedialog, messagebox, ttk
 
 
 # =============================================================================
-# PENGATURAN TAMPILAN DAN DATA
+# PENGATURAN TAMPILAN DAN DATA PAKET
 # =============================================================================
 
 # --- Warna tema (tipe data: string) ---
@@ -35,10 +35,7 @@ PAKET_LAYANAN = [
      "deskripsi": "Pembersihan kabin menyeluruh: jok, plafon, dan dashboard."},
     {"kode": "EX", "nama": "Exterior",  "harga": 450000, "estimasi": "3-4 hari",
      "deskripsi": "Perawatan body: cuci, poles body, kaca, dan trim."},
-    {"kode": "CT", "nama": "Coating",   "harga": 1200000, "estimasi": "5 hari",
-     "deskripsi": "Pelapisan coating keramik agar cat lebih awet dan mengkilap."},
 ]
-
 
 # --- Tambahan harga berdasarkan ukuran mobil (dictionary) ---
 UKURAN_MOBIL = {"Kecil": 0, "Besar": 150000, "Premium": 250000}
@@ -80,6 +77,55 @@ def validasi_telepon(nomor):
         return False
     if len(nomor) < 10 or len(nomor) > 14:
         return False
+    return True
+
+
+def simpan_struk_pdf(isi_struk, path):
+    baris = isi_struk.split("\n")
+    isi_teks = ""
+    posisi_y = 780
+    for b in baris:
+        aman = b.replace("\\", "").replace("(", "\\(").replace(")", "\\)")
+        isi_teks = isi_teks + "BT /F1 10 Tf 40 " + str(posisi_y) + " Td (" + aman + ") Tj ET\n"
+        posisi_y = posisi_y - 14
+    objek = []
+    objek.append("<< /Type /Catalog /Pages 2 0 R >>")
+    objek.append("<< /Type /Pages /Kids [3 0 R] /Count 1 >>")
+    objek.append("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 420 820] "
+                 "/Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>")
+    objek.append("<< /Length " + str(len(isi_teks)) + " >>\nstream\n" + isi_teks + "endstream")
+    objek.append("<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>")
+    hasil = "%PDF-1.4\n"
+    posisi = []
+    for i in range(len(objek)):
+        posisi.append(len(hasil))
+        hasil = hasil + str(i + 1) + " 0 obj\n" + objek[i] + "\nendobj\n"
+    awal_xref = len(hasil)
+    hasil = hasil + "xref\n0 " + str(len(objek) + 1) + "\n0000000000 65535 f \n"
+    for pos in posisi:
+        hasil = hasil + str(pos).zfill(10) + " 00000 n \n"
+    hasil = hasil + ("trailer\n<< /Size " + str(len(objek) + 1) + " /Root 1 0 R >>\n"
+                     "startxref\n" + str(awal_xref) + "\n%%EOF")
+    with open(path, "wb") as f:
+        f.write(hasil.encode("latin-1", "replace"))
+
+
+def simpan_struk_png(isi_struk, path):
+    """Menyimpan teks struk menjadi gambar PNG. Perlu library Pillow."""
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError:
+        return False
+    baris = isi_struk.split("\n")
+    lebar = 400
+    tinggi = 30 + len(baris) * 18
+    gambar = Image.new("RGB", (lebar, tinggi), "white")
+    pena = ImageDraw.Draw(gambar)
+    posisi_y = 15
+    for b in baris:
+        pena.text((15, posisi_y), b, fill="black")
+        posisi_y = posisi_y + 18
+    gambar.save(path)
     return True
 
 
@@ -592,7 +638,30 @@ class Aplikasi(tk.Tk):
         )
         tk.Label(jendela, text=isi_struk, font=("Consolas", 11), bg="#FFF5FA",
                  fg="#1A1A1A", justify="left", padx=16, pady=16).pack(padx=16, pady=16)
-        buat_tombol(jendela, "Tutup", jendela.destroy).pack(pady=(0, 16))
+        baris_tombol = tk.Frame(jendela, bg=BG)
+        baris_tombol.pack(pady=(0, 16))
+        buat_tombol(baris_tombol, "Download PDF",
+                    lambda: self.download_struk(isi_struk, "pdf")).pack(side="left", padx=4)
+        buat_tombol(baris_tombol, "Download PNG",
+                    lambda: self.download_struk(isi_struk, "png")).pack(side="left", padx=4)
+        buat_tombol(baris_tombol, "Tutup", jendela.destroy).pack(side="left", padx=4)
+
+    def download_struk(self, isi_struk, jenis):
+        """Menyimpan struk ke file PDF atau PNG sesuai pilihan pengguna."""
+        path = filedialog.asksaveasfilename(
+            defaultextension="." + jenis,
+            filetypes=[(jenis.upper(), "*." + jenis)],
+            initialfile="struk." + jenis)
+        if path == "":
+            return
+        if jenis == "pdf":
+            simpan_struk_pdf(isi_struk, path)
+        else:
+            if not simpan_struk_png(isi_struk, path):
+                messagebox.showwarning("Gagal",
+                                       "PNG membutuhkan library Pillow.\nJalankan: pip install pillow")
+                return
+        messagebox.showinfo("Berhasil", "Struk berhasil disimpan di:\n" + path)
 
     # =========================================================================
     # HALAMAN RIWAYAT
